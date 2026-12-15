@@ -16,7 +16,7 @@
 
 # AnGo Companion
 
-AnGo Companion is a desktop-only Obsidian plugin that runs local vault validation commands from inside Obsidian and displays the result in a dedicated side pane. It is built for Life OS / AnGo-style vaults that already include the validation scripts.
+AnGo Companion is a desktop-only Obsidian plugin that runs local vault validation commands from inside Obsidian and displays the result in a dedicated side pane. It is built for AnGo-style vaults that already include the validation scripts.
 
 ![AnGo Companion preview](assets/screenshot.svg)
 

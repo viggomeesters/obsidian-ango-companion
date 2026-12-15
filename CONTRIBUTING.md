@@ -5,9 +5,8 @@ Thanks for considering a contribution.
 ## Development setup
 
 ```bash
-npm install
-npm run build
-npm run typecheck
+npm ci
+./scripts/check.sh
 OBSIDIAN_VAULT_ROOT="/path/to/your/vault" npm run install:vault
 ```
 
@@ -18,6 +17,14 @@ For manual testing, build the plugin and install the release assets into an Obsi
 ```
 
 Reload Obsidian and enable **AnGo Companion** in **Settings -> Community plugins**.
+
+`./scripts/check.sh` is the one local check: manifest and version rules, a clean `npm ci`, build, the official Obsidian lint, bundle and privacy scans, and the type check. It checks the working tree, so commit first. Enable the pre-push hook once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The plugin is deprecated, so the check's warning about fixed colours in `styles.css` is accepted rather than reworked.
 
 ## Design constraints
 
@@ -35,4 +42,4 @@ Please include:
 - what changed
 - why it changed
 - screenshots for visible UI changes
-- validation output for `npm run build` and `npm run typecheck`
+- the result of `./scripts/check.sh`

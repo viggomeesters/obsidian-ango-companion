@@ -7,6 +7,7 @@ import {
   PluginSettingTab,
   normalizePath,
   Setting,
+  type SettingDefinitionItem,
   TFile,
   WorkspaceLeaf,
 } from "obsidian";
@@ -537,60 +538,79 @@ class AnGoSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
+  // One list feeds both the declarative settings (Obsidian 1.13+, searchable) and
+  // the classic display() for older versions.
+  private items(): { name: string; desc: string; render: (setting: Setting) => void }[] {
+    const settings = this.plugin.settings;
+    const save = () => this.plugin.saveSettings();
+    return [
+      {
+        name: "Python command",
+        desc: "Executable used for AnGo validators. Use a full path if Obsidian cannot find python3.",
+        render: (setting: Setting) => {
+          setting.addText((text) =>
+            text
+              .setPlaceholder("python3")
+              .setValue(settings.pythonCommand)
+              .onChange(async (value) => {
+                settings.pythonCommand = value.trim() || "python3";
+                await save();
+              }),
+          );
+        },
+      },
+      {
+        name: "Vault root override",
+        desc: "Leave empty to use the current Obsidian vault path. Set an absolute path when validating a different AnGo vault.",
+        render: (setting: Setting) => {
+          setting.addText((text) =>
+            text
+              .setPlaceholder(VAULT_ROOT_PLACEHOLDER)
+              .setValue(settings.vaultRoot)
+              .onChange(async (value) => {
+                settings.vaultRoot = value.trim();
+                await save();
+              }),
+          );
+        },
+      },
+      {
+        name: "Validate on save",
+        desc: "Automatically validate saved Markdown notes after a short debounce. Disabled by default.",
+        render: (setting: Setting) => {
+          setting.addToggle((toggle) =>
+            toggle.setValue(settings.validateOnSave).onChange(async (value) => {
+              settings.validateOnSave = value;
+              await save();
+            }),
+          );
+        },
+      },
+      {
+        name: "Remember last validation run",
+        desc: "Store the last local validator output in this plugin's Obsidian data so the pane can restore it after reopening.",
+        render: (setting: Setting) => {
+          setting.addToggle((toggle) =>
+            toggle.setValue(settings.persistLastRun).onChange(async (value) => {
+              settings.persistLastRun = value;
+              await save();
+            }),
+          );
+        },
+      },
+    ];
+  }
+
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return this.items();
+  }
+
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "AnGo Companion" });
-
-    new Setting(containerEl)
-      .setName("Python command")
-      .setDesc("Executable used for AnGo validators. Use a full path if Obsidian cannot find python3.")
-      .addText((text) =>
-        text
-          .setPlaceholder("python3")
-          .setValue(this.plugin.settings.pythonCommand)
-          .onChange(async (value) => {
-            this.plugin.settings.pythonCommand = value.trim() || "python3";
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(containerEl)
-      .setName("Vault root override")
-      .setDesc("Leave empty to use the current Obsidian vault path. Set an absolute path when validating a different AnGo vault.")
-      .addText((text) =>
-        text
-          .setPlaceholder(VAULT_ROOT_PLACEHOLDER)
-          .setValue(this.plugin.settings.vaultRoot)
-          .onChange(async (value) => {
-            this.plugin.settings.vaultRoot = value.trim();
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(containerEl)
-      .setName("Validate on save")
-      .setDesc("Automatically validate saved Markdown notes after a short debounce. Disabled by default.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.validateOnSave)
-          .onChange(async (value) => {
-            this.plugin.settings.validateOnSave = value;
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(containerEl)
-      .setName("Remember last validation run")
-      .setDesc("Store the last local validator output in this plugin's Obsidian data so the pane can restore it after reopening.")
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.persistLastRun)
-          .onChange(async (value) => {
-            this.plugin.settings.persistLastRun = value;
-            await this.plugin.saveSettings();
-          }),
-      );
+    for (const item of this.items()) {
+      item.render(new Setting(containerEl).setName(item.name).setDesc(item.desc));
+    }
   }
 }
 
@@ -814,9 +834,8 @@ function renderCopyButton(parent: HTMLElement, label: string, value: string): vo
     cls: "ango-validator__button",
     text: label,
   });
-  button.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(value);
-    new Notice(`${label} copied.`);
+  button.addEventListener("click", () => {
+    void navigator.clipboard.writeText(value).then(() => new Notice(`${label} copied.`));
   });
 }
 

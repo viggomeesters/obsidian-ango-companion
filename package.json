@@ -14,8 +14,8 @@
   "homepage": "https://github.com/viggomeesters/obsidian-ango-companion#readme",
   "type": "module",
   "scripts": {
-    "build": "NODE_ENV=production node esbuild.config.mjs",
-    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --dev",
     "install:vault": "node scripts/install-vault.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0"
